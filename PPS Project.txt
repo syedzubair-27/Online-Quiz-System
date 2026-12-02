@@ -1,0 +1,388 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define MCQ 1
+#define NUMERIC 2
+#define TOTAL_QUESTIONS 10
+
+union Answer
+{
+    char mcq_answer;
+    int numeric_answer;
+};
+
+struct Student
+{
+    char name[50];
+    int roll_no;
+};
+
+struct Question
+{
+    int id;
+    char question[200];
+    int answer_type;
+    char options[4][100];
+    union Answer correct_answer;
+};
+
+/* Question Bank: 5 MCQs and 5 Numerical Questions Alternately */
+
+struct Question questions[TOTAL_QUESTIONS] =
+{
+    {1, "Who developed C language?", MCQ,
+     {"Dennis Ritchie", "James Gosling", "Bjarne Stroustrup", "Guido van Rossum"},
+     {.mcq_answer = 'A'}},
+
+    {2, "What is 10 + 20?", NUMERIC, {"", "", "", ""},
+     {.numeric_answer = 30}},
+
+    {3, "Which symbol ends a C statement?", MCQ,
+     {".", ",", ";", ":"},
+     {.mcq_answer = 'C'}},
+
+    {4, "What is 5 * 6?", NUMERIC, {"", "", "", ""},
+     {.numeric_answer = 30}},
+
+    {5, "Which header file is used for printf()?", MCQ,
+     {"stdlib.h", "stdio.h", "string.h", "math.h"},
+     {.mcq_answer = 'B'}},
+
+    {6, "What is 100 / 10?", NUMERIC, {"", "", "", ""},
+     {.numeric_answer = 10}},
+
+    {7, "Which loop executes at least once?", MCQ,
+     {"for", "while", "do-while", "none"},
+     {.mcq_answer = 'C'}},
+
+    {8, "What is 15 - 7?", NUMERIC, {"", "", "", ""},
+     {.numeric_answer = 8}},
+
+    {9, "Which data type stores whole numbers?", MCQ,
+     {"int", "float", "char", "double"},
+     {.mcq_answer = 'A'}},
+
+    {10, "What is 12 + 8?", NUMERIC, {"", "", "", ""},
+     {.numeric_answer = 20}}
+};
+
+/* Function to read a valid integer */
+int readInteger()
+{
+    char line[100];
+    char *end;
+    long value;
+
+    while (1)
+    {
+        if (fgets(line, sizeof(line), stdin) == NULL)
+            return 0;
+
+        value = strtol(line, &end, 10);
+
+        if (end != line)
+        {
+            while (*end == ' ' || *end == '\t')
+                end++;
+
+            if (*end == '\n' || *end == '\0')
+                return (int)value;
+        }
+
+        printf("Invalid input! Enter a valid number: ");
+    }
+}
+
+/* Display Main Menu */
+void displayMenu()
+{
+    printf("\n========================================\n");
+    printf("        ONLINE QUIZ / EXAM SYSTEM\n");
+    printf("========================================\n");
+
+    printf("\n1. View Instructions");
+    printf("\n2. Start Examination");
+    printf("\n3. View Previous Results");
+    printf("\n4. Exit");
+
+    printf("\n\nEnter your choice: ");
+}
+
+/* Display Examination Instructions */
+void displayInstructions()
+{
+    printf("\n========================================\n");
+    printf("        EXAMINATION INSTRUCTIONS\n");
+    printf("========================================\n");
+
+    printf("\n1. The examination contains 10 questions.");
+    printf("\n2. There are 5 Multiple Choice Questions.");
+    printf("\n3. There are 5 Numerical Questions.");
+    printf("\n4. MCQs and Numerical questions appear alternately.");
+    printf("\n5. Each correct answer carries 1 mark.");
+    printf("\n6. There is no negative marking.");
+    printf("\n7. For MCQs, enter A, B, C or D.");
+    printf("\n8. For Numerical questions, enter an integer.");
+    printf("\n9. Press Enter without an answer to skip.");
+    printf("\n10. Your final result will be saved automatically.");
+
+    printf("\n\n========================================\n");
+    printf("Please read all instructions carefully.");
+    printf("\n========================================\n");
+
+    printf("\nPress Enter to return to the main menu...");
+    getchar();
+}
+
+/* Register Student Details */
+void registerStudent(struct Student *s)
+{
+    printf("\n========================================\n");
+    printf("          STUDENT REGISTRATION\n");
+    printf("========================================\n");
+
+    printf("\nEnter your name: ");
+    fgets(s->name, sizeof(s->name), stdin);
+    s->name[strcspn(s->name, "\n")] = '\0';
+
+    printf("Enter your roll number: ");
+    s->roll_no = readInteger();
+}
+
+/* Start Examination */
+void startExam(struct Student s)
+{
+    int i, score = 0;
+    int attempted = 0, unanswered = 0;
+    int correct = 0, incorrect = 0;
+    int numericAnswer;
+    char line[100];
+    char mcqAnswer;
+    float percentage;
+
+    printf("\n========================================\n");
+    printf("          EXAMINATION STARTED\n");
+    printf("========================================\n");
+
+    printf("\nStudent Name: %s", s.name);
+    printf("\nRoll Number: %d\n", s.roll_no);
+
+    for (i = 0; i < TOTAL_QUESTIONS; i++)
+    {
+        printf("\n----------------------------------------\n");
+        printf("Question %d: %s\n", questions[i].id,
+               questions[i].question);
+
+        if (questions[i].answer_type == MCQ)
+        {
+            printf("A. %s\n", questions[i].options[0]);
+            printf("B. %s\n", questions[i].options[1]);
+            printf("C. %s\n", questions[i].options[2]);
+            printf("D. %s\n", questions[i].options[3]);
+
+            printf("\nEnter your answer (A/B/C/D) or press Enter to skip: ");
+
+            if (fgets(line, sizeof(line), stdin) == NULL)
+                line[0] = '\0';
+
+            if (line[0] == '\n' || line[0] == '\0')
+            {
+                unanswered++;
+                continue;
+            }
+
+            if (line[1] != '\n' && line[1] != '\0')
+            {
+                printf("Invalid answer! Question marked unanswered.\n");
+                unanswered++;
+                continue;
+            }
+
+            mcqAnswer = (char)toupper((unsigned char)line[0]);
+
+            if (mcqAnswer < 'A' || mcqAnswer > 'D')
+            {
+                printf("Invalid answer! Question marked unanswered.\n");
+                unanswered++;
+                continue;
+            }
+
+            attempted++;
+
+            if (mcqAnswer == questions[i].correct_answer.mcq_answer)
+            {
+                printf("Correct Answer!\n");
+                score++;
+                correct++;
+            }
+            else
+            {
+                printf("Wrong Answer!\n");
+                incorrect++;
+            }
+        }
+        else
+        {
+            printf("\nEnter your numeric answer or press Enter to skip: ");
+
+            if (fgets(line, sizeof(line), stdin) == NULL)
+                line[0] = '\0';
+
+            if (line[0] == '\n' || line[0] == '\0')
+            {
+                unanswered++;
+                continue;
+            }
+
+            {
+                char *end;
+                long value;
+
+                value = strtol(line, &end, 10);
+
+                while (*end == ' ' || *end == '\t')
+                    end++;
+
+                if (end == line || (*end != '\n' && *end != '\0'))
+                {
+                    printf("Invalid answer! Question marked unanswered.\n");
+                    unanswered++;
+                    continue;
+                }
+
+                numericAnswer = (int)value;
+            }
+
+            attempted++;
+
+            if (numericAnswer == questions[i].correct_answer.numeric_answer)
+            {
+                printf("Correct Answer!\n");
+                score++;
+                correct++;
+            }
+            else
+            {
+                printf("Wrong Answer!\n");
+                incorrect++;
+            }
+        }
+    }
+
+    percentage = (score * 100.0f) / TOTAL_QUESTIONS;
+
+    /* Display Examination Result */
+    printf("\n========================================\n");
+    printf("           EXAMINATION RESULT\n");
+    printf("========================================\n");
+
+    printf("\nStudent Name : %s", s.name);
+    printf("\nRoll Number  : %d", s.roll_no);
+    printf("\nTotal Questions : %d", TOTAL_QUESTIONS);
+    printf("\nAttempted Questions : %d", attempted);
+    printf("\nUnanswered Questions : %d", unanswered);
+    printf("\nCorrect Answers : %d", correct);
+    printf("\nIncorrect Answers : %d", incorrect);
+    printf("\nTotal Score : %d / %d", score, TOTAL_QUESTIONS);
+    printf("\nPercentage : %.2f%%", percentage);
+
+    printf("\n========================================\n");
+
+    /* Save Result to File */
+    {
+        FILE *fp = fopen("results.txt", "a");
+
+        if (fp != NULL)
+        {
+            fprintf(fp, "Student Name: %s\n", s.name);
+            fprintf(fp, "Roll Number: %d\n", s.roll_no);
+            fprintf(fp, "Score: %d/%d\n", score, TOTAL_QUESTIONS);
+            fprintf(fp, "Percentage: %.2f%%\n", percentage);
+            fprintf(fp, "Attempted: %d\n", attempted);
+            fprintf(fp, "Unanswered: %d\n", unanswered);
+            fprintf(fp, "Correct: %d\n", correct);
+            fprintf(fp, "Incorrect: %d\n", incorrect);
+            fprintf(fp, "----------------------------------------\n");
+
+            fclose(fp);
+
+            printf("\nResult saved successfully!\n");
+        }
+        else
+        {
+            printf("\nUnable to save result!\n");
+        }
+    }
+}
+
+/* View Previous Examination Results */
+void viewPreviousResults()
+{
+    FILE *fp;
+    int ch;
+
+    fp = fopen("results.txt", "r");
+
+    if (fp == NULL)
+    {
+        printf("\nNo previous results found!\n");
+        return;
+    }
+
+    printf("\n========================================\n");
+    printf("           PREVIOUS RESULTS\n");
+    printf("========================================\n");
+
+    while ((ch = fgetc(fp)) != EOF)
+    {
+        putchar(ch);
+    }
+
+    fclose(fp);
+
+    printf("\nPress Enter to return to the main menu...");
+    getchar();
+}
+
+/* Main Function */
+int main()
+{
+    int choice;
+    struct Student student;
+
+    do
+    {
+        displayMenu();
+        choice = readInteger();
+
+        switch (choice)
+        {
+            case 1:
+                displayInstructions();
+                break;
+
+            case 2:
+                registerStudent(&student);
+                startExam(student);
+                break;
+
+            case 3:
+                viewPreviousResults();
+                break;
+
+            case 4:
+                printf("\nThank you for using Online Quiz System!\n");
+                printf("Exiting program...\n");
+                break;
+
+            default:
+                printf("\nInvalid choice! Please try again.\n");
+        }
+
+    } while (choice != 4);
+
+    return 0;
+}
